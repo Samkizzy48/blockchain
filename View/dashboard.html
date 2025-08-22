@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <script src="jquery.js"></script>
+    <script src="ethers.js"></script>
+    <script src="qrcode.js"></script>
+    <script src="ethers-new.js"></script>
+</head>
+<body>
+    <div class="sidebar">
+        <h2>Dashboard</h2>
+        <ul>
+            <span id="username"></span>
+            <li><a href="#history">History</a></li>
+            <li><a href="#profile">Profile</a></li>
+            <li><a href="#wallet">Generate Wallet</a></li>
+            <li><a href="#make-payment">Make Payment</a></li>
+            <li><a href="#receive-payment">Receive Payment</a></li>
+            <span id="email"></span>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        <section id="balance">
+            <h3>Wallet Balance</h3>
+            <p id="topwalletbal" style="font-size: 34px; font-weight: bolder;">0.00</p>
+        </section>
+
+        <section id="history">
+            <h3>Transaction History</h3>
+            <p>No recent transactions yet.</p>
+        </section>
+
+        <section id="profile"></section>
+
+        <section id="wallet">
+            <h3>Generate Wallet</h3>
+            <button onclick="generateWallet()" id="generatewallet">Generate New Wallet</button>
+            <span id="generateDisplay"></span>
+        </section>
+
+        <section id="make-payment">
+            <h3>Make Payment</h3>
+            <form>
+                <input type="text" placeholder="Recipient Wallet Address" required>
+                <input type="number" placeholder="Amount" required>
+                <select name="network" id="chain" style="width: 1000px;">
+                    <option value="eth">ETH</option>
+                    <option value="bsc">BSC</option>
+                </select>
+            
+                <button type="submit">Send Payment</button>
+            </form>
+        </section>
+
+        <section id="receive-payment" style="text-align: center;">
+            <h3>Receive Payment</h3>
+            <div id="qrcode" style="padding-left: 40%;"></div>
+            <p>Wallet Address:<br/> <strong id="walletid">NA</strong></p>
+            <span id="cpy">
+            <button id="walletbtn" onclick="copyData()">Copy Wallet Address</button>
+            </span>
+        </section>
+    </div>
+
+    <script>
+        async function walletBal(){
+            const provider = new ethers.providers.JsonRpcProvider("https://bsc-testnet-dataseed.bnbchain.org");
+            const balwall = document.getElementById("walletid").innerText;
+            try{
+                const balanceWei = await provider.getBalance(balwall); // in wei
+                const balanceEth = ethers.util.formatEther(balanceWei);
+                document.getElementById("topwalletbal").innerText=balanceEth;
+            }
+            catch(err){
+                document.getElementById("topwalletbal").innerText=err.message;
+            }
+
+        }
+
+        function generateQrcode(wal){
+            document.getElementById("qrcode").innerHTML="";
+            if(wal.trim() ===""){
+                alert("No text found for Qrcode");
+                return;
+            }
+
+            new QRCode(document.getElementById("qrcode"), {
+                text:wal,
+                width:200,
+                height:200
+            });
+        }
+
+        function copyData(){
+            let datacopied = document.getElementById("walletid").innerText;
+            navigator.clipboard.writeText(datacopied)
+            .then(()=>{
+                document.getElementById("cpy").innerHTML=`<button style="background-color:green;">Copied</button>`;
+                setTimeout(()=>{
+                    document.getElementById('cpy').innerHTML=`
+                        <button id="walletbtn" onclick="copyData()">Copy Wallet Address</button>
+                    `;
+                }, 2000);
+            })
+            .catch((err)=>{
+                console.error(err.message);
+            });
+        }
+
+
+        function showSeed(){
+            document.getElementById("seedid").style.display="inline-block";
+            document.getElementById("hideseed").style.display="none";
+
+            document.getElementById("seedid2").style.display="inline-block";
+            document.getElementById("hideseed2").style.display="none";
+        }
+
+
+        function hideSeed(){
+            document.getElementById("seedid").style.display="none";
+            document.getElementById("hideseed").style.display="inline-block";
+
+            document.getElementById("seedid2").style.display="none";
+            document.getElementById("hideseed2").style.display="inline-block";
+        }
+
+
+        function copySeed(){
+            let seedspantouse = document.getElementById("seedspan").innerText ?? document.getElementById("seedspan2").innerText;
+
+            navigator.clipboard.writeText(seedspantouse)
+            .then(()=>{
+                alert("Copied");
+            })
+            .catch((err)=>{
+                console.error(err.message);
+            });
+        }
+
+
+
+        function checkLogin(){
+            let userDataLogged = localStorage.getItem("datalogged");
+            if(userDataLogged !=="" && userDataLogged !==undefined && userDataLogged !==null){
+                let userDataLoggedn = JSON.parse(userDataLogged);
+                let email = userDataLoggedn.email;
+                let firstName = userDataLoggedn.firstName;
+                let lastName = userDataLoggedn.lastName;
+                let walletAddress = userDataLoggedn.walletAddress;
+                let walletBalance = userDataLoggedn.walletBalance;
+                let seedPhrase = userDataLoggedn.seedphrase;
+                document.getElementById("username").innerHTML=`
+                    <li style="color:skyblue;">${firstName} ${lastName}</li>
+                `;
+                document.getElementById("email").innerHTML=`
+                    <li style="color:skyblue;"><em>${email.length > 17 ? email.substr(0, 17)+'...' : email}</em></li>
+                    <li><a onclick="logout()" style="color:red; cursor:pointer;">Log-out</a></li>
+                `;
+
+                document.getElementById("profile").innerHTML=`
+                    <h3>User Profile</h3>
+                    <p>Name: ${firstName.toUpperCase()} ${lastName.toUpperCase()}</p>
+                    <p>Email: ${email}</p>
+                `;
+
+                if(walletAddress !=='' && walletAddress !==undefined && walletAddress !==null && walletBalance !=="" && walletBalance !==undefined && walletBalance !==null){
+                    document.getElementById("generatewallet").style.display="none";
+                    document.getElementById("generateDisplay").innerHTML=`
+                        Wallet Address: ${walletAddress} <br/>
+                        Seed Phrase: <span id="seedid" style="display:none;"><span id="seedspan">${seedPhrase}</span> <button style="background-color:green;" onclick="copySeed()">Copy</button> <button id="hideseedbtn" onclick="hideSeed()">Hide</button></span> <span id="hideseed"><span style="font-weight:bolder;">**********</span> <button onclick="showSeed()">Show</button></span>
+                    `;
+                    document.getElementById("walletid").innerHTML=`${walletAddress}`;
+                    generateQrcode(walletAddress);//call the QRCode function to display QRCode
+                    walletBal(); //call wallet balance
+                }
+                else{
+                    let wallgen = localStorage.getItem("walletAddress");
+                    let wabgen = localStorage.getItem("walletBalance");
+                    let seedp = localStorage.getItem("seedphrase")
+
+                    if($wallgen !=='' && $wallgen !==undefined && $wallgen !==null && $wabgen !==undefined && $wabgen !==null && $wabgen !==''){
+                        document.getElementById("generatewallet").style.display="none";
+                        document.getElementById("generateDisplay").innerHTML=`
+                            Wallet Address: ${wallgen} <br/>
+                            Seed Phrase: <span id="seedid2" style="display:none;"><span id="seedspan2">${seedp}</span> <button style="background-color:green;" onclick="copySeed()">Copy</button> <button id="hideseedbtn2" onclick="hideSeed()">Hide</button></span> <span id="hideseed2"><span style="font-weight:bolder;">**********</span> <button onclick="showSeed()">Show</button></span>
+                        `;
+                        document.getElementById("walletid").innerHTML=`${$wallgen}`;
+                        generateQrcode(wallgen);//call the QRCode function to display QRCode
+                        walletBal(); //call wallet balance
+                    }
+                }
+            }
+            else{
+                window.location="/";
+                return;
+            }
+        }
+
+        checkLogin();
+
+
+        function logout(){
+            localStorage.clear();
+            window.location="/";
+        }
+    </script>
+
+    <script>
+        function generateWallet(){
+            let userDataLogged = localStorage.getItem("datalogged");
+            if(userDataLogged !=="" && userDataLogged !==undefined && userDataLogged !==null){
+                let userDataLoggedn = JSON.parse(userDataLogged);
+                let email = userDataLoggedn.email;
+                let firstName = userDataLoggedn.firstName;
+                let lastName = userDataLoggedn.lastName;
+
+                //generate the EVM wallet
+                let walletGen = ethers.Wallet.createRandom();
+                let walletAddrGen = walletGen.address;
+                let privKeyGen = walletGen.privateKey;
+                let mnemonic = walletGen.mnemonic.phrase;
+                let dataToSend =`email=${email}&firstName=${firstName}&lastName=${lastName}&walletAddress=${walletAddrGen}&privKey=${privKeyGen}&mnemonic=${mnemonic}`;
+
+
+                    $.ajax({
+                    url:"/Controller/GenerateWalletController.php",
+                    method:"POST",
+                    data:dataToSend,
+                    dataType:"html",
+                    cache:false,
+                    beforeSend:function(){
+                        document.getElementById("generatewallet").style.display="none";
+                        document.getElementById("generateDisplay").innerHTML=`<img src="loader.gif" style="max-height:50px; max-width:50px; border-radius:50%;" />`;
+                    },
+                    success:function(res){
+                        console.log(res);
+                        try{
+                            let response = JSON.parse(res);
+                            if(response.status ==="success"){
+                                localStorage.setItem("walletBalance", response.response.walletBalance);
+                                localStorage.setItem("walletAddress", response.response.walletAddress);
+                                localStorage.setItem("seedphrase", response.response.seedphrase);
+                                document.getElementById("generateDisplay").innerHTML=`Wallet Address: ${response.response.walletAddress} <br/> Wallet Balance: ${response.response.walletBalance} <br/> Seed Phrase: ${response.response.seedphrase}`;
+                                return;
+                            }
+                            else{
+                                document.getElementById("generateDisplay").innerHTML=`${response.response}`;
+                                return;
+                            }
+                        }
+                        catch(error){
+                            console.error(error.message);
+                        }
+                    }
+                });
+            }
+            else{
+                window.location="/";
+                return;
+            }
+        }
+    </script>
+</body>
+</html>
