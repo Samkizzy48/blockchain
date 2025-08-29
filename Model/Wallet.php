@@ -41,7 +41,7 @@ class Wallet{
         $q->bindParam(':dk', $emptyval, PDO::PARAM_STR);
         $q->execute();
         if($q){
-            return json_encode(array("status"=>"success", "response"=>array("walletAddress"=>$generatedWallet, "walletBalance"=>$wab, "seedphrase"=>$mnemonicc)), true);
+            return json_encode(array("status"=>"success", "response"=>array("walletAddress"=>$generatedWallet, "walletBalance"=>$wab, "seedphrase"=>$mnemonicc, "privateKey"=>$privKey)), true);
         }
         else{
             return json_encode(array("status"=>"failed", "response"=>"Oops!! something went wrong"), true);
@@ -61,7 +61,8 @@ class Wallet{
             $dataToSend = array(
                 "walletAddress"=>$walletAddress,
                 "walletBalance"=>$walletBalance,
-                "seedphrase"=>$mnemonic
+                "seedphrase"=>$mnemonic,
+                "privateKey"=>trim($rq["private_key"])
             );
             return json_encode(array("status"=>"success", "response"=>$dataToSend), true);
         }

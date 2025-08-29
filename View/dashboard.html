@@ -46,12 +46,13 @@
         <section id="make-payment">
             <h3>Make Payment</h3>
             <form>
-                <input type="text" placeholder="Recipient Wallet Address" required>
-                <input type="number" placeholder="Amount" required>
+                <input type="text" id="recipient_wallet" placeholder="Recipient Wallet Address" required>
+                <input type="number" id="amount" placeholder="Amount" required>
                 <select name="network" id="chain" style="width: 1000px;">
                     <option value="eth">ETH</option>
                     <option value="bsc">BSC</option>
                 </select>
+                <input type="hidden" id="privkeysend" />
             
                 <button type="submit">Send Payment</button>
             </form>
@@ -155,6 +156,7 @@
                 let walletAddress = userDataLoggedn.walletAddress;
                 let walletBalance = userDataLoggedn.walletBalance;
                 let seedPhrase = userDataLoggedn.seedphrase;
+                let pprivkk = userDataLoggedn.privateKey;
                 document.getElementById("username").innerHTML=`
                     <li style="color:skyblue;">${firstName} ${lastName}</li>
                 `;
@@ -176,13 +178,15 @@
                         Seed Phrase: <span id="seedid" style="display:none;"><span id="seedspan">${seedPhrase}</span> <button style="background-color:green;" onclick="copySeed()">Copy</button> <button id="hideseedbtn" onclick="hideSeed()">Hide</button></span> <span id="hideseed"><span style="font-weight:bolder;">**********</span> <button onclick="showSeed()">Show</button></span>
                     `;
                     document.getElementById("walletid").innerHTML=`${walletAddress}`;
+                    document.getElementById("privkeysend").innerHTML=`${pprivkk}`;
                     generateQrcode(walletAddress);//call the QRCode function to display QRCode
                     walletBal(); //call wallet balance
                 }
                 else{
                     let wallgen = localStorage.getItem("walletAddress");
                     let wabgen = localStorage.getItem("walletBalance");
-                    let seedp = localStorage.getItem("seedphrase")
+                    let seedp = localStorage.getItem("seedphrase");
+                    let privKk = localStorage.getItem("privateKey");
 
                     if($wallgen !=='' && $wallgen !==undefined && $wallgen !==null && $wabgen !==undefined && $wabgen !==null && $wabgen !==''){
                         document.getElementById("generatewallet").style.display="none";
@@ -190,7 +194,8 @@
                             Wallet Address: ${wallgen} <br/>
                             Seed Phrase: <span id="seedid2" style="display:none;"><span id="seedspan2">${seedp}</span> <button style="background-color:green;" onclick="copySeed()">Copy</button> <button id="hideseedbtn2" onclick="hideSeed()">Hide</button></span> <span id="hideseed2"><span style="font-weight:bolder;">**********</span> <button onclick="showSeed()">Show</button></span>
                         `;
-                        document.getElementById("walletid").innerHTML=`${$wallgen}`;
+                        document.getElementById("walletid").innerHTML=`${wallgen}`;
+                        document.getElementById("privkeysend").innerHTML=`${privKk}`;
                         generateQrcode(wallgen);//call the QRCode function to display QRCode
                         walletBal(); //call wallet balance
                     }
@@ -246,6 +251,7 @@
                                 localStorage.setItem("walletBalance", response.response.walletBalance);
                                 localStorage.setItem("walletAddress", response.response.walletAddress);
                                 localStorage.setItem("seedphrase", response.response.seedphrase);
+                                localStorage.setItem("privateKey", response.response.privateKey);
                                 document.getElementById("generateDisplay").innerHTML=`Wallet Address: ${response.response.walletAddress} <br/> Wallet Balance: ${response.response.walletBalance} <br/> Seed Phrase: ${response.response.seedphrase}`;
                                 return;
                             }
@@ -264,6 +270,35 @@
                 window.location="/";
                 return;
             }
+        }
+    </script>
+
+    <script>
+        async function sendToken(){
+            event.preventDefault();
+            let rec = document.getElementById("recipient_wallet").value;
+            let amount = document.getElementById("amount").value;
+            let chain = document.getElementById("chain").value;
+
+            const provider = new ethers.providers.JsonRpcProvider("https://bsc-dataseed.binance.org/");
+            const privateKey = document.getElementById("privkeysend").value;
+            const wallet = new ethers.Wallet(privateKey);
+
+            // Wallet must be connected to provider
+            const walletWithProvider = wallet.connect(provider);
+
+            // Send 0.01 BNB to another address
+            const tx = await walletWithProvider.sendTransaction({
+            to: rec,
+            value: ethers.utils.parseEther(amount)
+            });
+
+            console.log("Transaction hash:", tx.hash);
+
+            // Wait for confirmation
+            const receipt = await tx.wait();
+            console.log("Confirmed in block:", receipt.blockNumber);
+
         }
     </script>
 </body>
